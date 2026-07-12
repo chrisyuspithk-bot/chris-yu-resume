@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chris Yu — Research Engineer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&family=Orbitron:wght@400;700;900&display=swap');
+
+  :root {
+    --bg: #f5f7fa;
+    --cyan: #0098b4;
+    --blue: #3366cc;
+    --dark: #141822;
+    --surface: #ffffff;
+    --muted: #5a6278;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 20px rgba(0,0,0,0.07), 0 1px 4px rgba(0,0,0,0.05);
+    --shadow-lg: 0 12px 40px rgba(0,0,0,0.1), 0 2px 8px rgba(0,0,0,0.06);
+    --shadow-cyan: 0 4px 20px rgba(0, 152, 180, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--dark);
+    font-family: 'JetBrains Mono', monospace;
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+  }
+
+  #bg-canvas {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ── LOADING ── */
+  #loader {
+    position: fixed; inset: 0; z-index: 9999;
+    background: #f5f7fa;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    transition: opacity 0.6s, visibility 0.6s;
+  }
+  #loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  #loader .ring {
+    width: 60px; height: 60px;
+    border: 2px solid #e0e4ea;
+    border-top-color: var(--cyan);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  #loader p {
+    margin-top: 20px; font-family: 'Orbitron', sans-serif;
+    color: var(--muted); font-size: 12px; letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative; z-index: 2;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 2rem;
+  }
+  .hero h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(2.5rem, 7vw, 6rem);
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--cyan) 0%, var(--dark) 40%, var(--blue) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: titlePulse 4s ease-in-out infinite;
+  }
+  @keyframes titlePulse {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.25); }
+  }
+  .hero .subtitle {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(0.9rem, 2vw, 1.4rem);
+    color: var(--cyan);
+    letter-spacing: 6px;
+    margin-top: 1rem;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .hero .tagline {
+    margin-top: 2rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+    max-width: 600px;
+    line-height: 1.8;
+  }
+  .scroll-hint {
+    position: absolute; bottom: 2rem;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 0.5rem;
+    animation: float 2s ease-in-out infinite;
+  }
+  .scroll-hint span { font-size: 10px; letter-spacing: 3px; color: var(--muted); }
+  .scroll-hint .chevron {
+    width: 20px; height: 20px;
+    border-right: 2px solid var(--muted);
+    border-bottom: 2px solid var(--muted);
+    transform: rotate(45deg);
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  /* ── SECTIONS ── */
+  .section {
+    position: relative; z-index: 2;
+    padding: 6rem 2rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    color: var(--dark);
+    letter-spacing: 3px;
+    margin-bottom: 3rem;
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .section-title::before {
+    content: '◆';
+    font-size: 0.45em;
+    color: var(--cyan);
+    animation: glowPulse 2s ease-in-out infinite;
+  }
+  @keyframes glowPulse {
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 0.8; }
+  }
+
+  /* ── CARDS ── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid rgba(0,0,0,0.06);
+    border-radius: 14px;
+    padding: 2rem;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 100%; height: 3px;
+    background: linear-gradient(90deg, var(--cyan), var(--blue));
+    opacity: 0; transition: opacity 0.4s;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+  }
+  .card:hover::before { opacity: 1; }
+  .card h3 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.95rem;
+    color: var(--dark);
+    letter-spacing: 1.5px;
+    margin-bottom: 0.8rem;
+  }
+  .card .org {
+    font-size: 0.78rem;
+    color: var(--cyan);
+    letter-spacing: 0.5px;
+    font-weight: 600;
+  }
+  .card .date {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+  .card ul {
+    list-style: none;
+    padding: 0;
+  }
+  .card ul li {
+    font-size: 0.76rem;
+    line-height: 1.7;
+    color: #4a5268;
+    padding-left: 1rem;
+    position: relative;
+  }
+  .card ul li::before {
+    content: '▸';
+    position: absolute; left: 0;
+    color: var(--cyan);
+    font-size: 0.55rem;
+    top: 0.35rem;
+  }
+
+  /* ── SKILL TAGS ── */
+  .skill-category {
+    margin-bottom: 2rem;
+  }
+  .skill-category h3 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.8rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-bottom: 0.8rem;
+  }
+  .tag-cloud {
+    display: flex; flex-wrap: wrap; gap: 0.5rem;
+  }
+  .tag {
+    font-size: 0.68rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 20px;
+    border: 1px solid rgba(0,0,0,0.08);
+    color: var(--dark);
+    background: var(--surface);
+    letter-spacing: 0.5px;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.3s;
+  }
+  .tag:hover {
+    background: var(--cyan);
+    border-color: var(--cyan);
+    color: #fff;
+    box-shadow: var(--shadow-cyan);
+    transform: translateY(-2px);
+  }
+
+  /* ── EDUCATION ── */
+  .edu-block {
+    border-left: 2px solid var(--cyan);
+    padding-left: 1.5rem;
+    margin-bottom: 2rem;
+    position: relative;
+  }
+  .edu-block::before {
+    content: '';
+    position: absolute; left: -5px; top: 0;
+    width: 8px; height: 8px;
+    background: var(--cyan);
+    border-radius: 50%;
+  }
+  .edu-block h3 { font-family: 'Orbitron', sans-serif; color: var(--dark); font-size: 1rem; letter-spacing: 1px; }
+  .edu-block .school { color: var(--cyan); font-size: 0.8rem; margin-top: 0.3rem; font-weight: 600; }
+  .edu-block .date { color: var(--muted); font-size: 0.7rem; }
+  .edu-block p { font-size: 0.78rem; color: #4a5268; margin-top: 0.6rem; line-height: 1.6; }
+
+  /* ── CONTACT ── */
+  .contact-bar {
+    display: flex; flex-wrap: wrap; gap: 1.5rem;
+    justify-content: center;
+    margin-top: 2rem;
+  }
+  .contact-item {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.78rem; color: var(--dark);
+    text-decoration: none;
+    padding: 0.6rem 1.2rem;
+    background: var(--surface);
+    border: 1px solid rgba(0,0,0,0.06);
+    border-radius: 8px;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.3s;
+  }
+  .contact-item:hover {
+    border-color: var(--cyan);
+    box-shadow: var(--shadow-cyan);
+    color: var(--cyan);
+  }
+
+  /* ── CERT GRID ── */
+  .cert-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.8rem;
+  }
+  .cert-item {
+    background: var(--surface);
+    border: 1px solid rgba(0,0,0,0.06);
+    border-radius: 10px;
+    padding: 1rem;
+    font-size: 0.7rem;
+    color: var(--dark);
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.3s;
+  }
+  .cert-item:hover {
+    border-color: var(--cyan);
+    box-shadow: var(--shadow-cyan);
+    transform: translateY(-2px);
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    text-align: center; padding: 4rem 2rem;
+    color: #aab4c4; font-size: 0.7rem;
+    position: relative; z-index: 2;
+  }
+
+  /* ── PARTICLES (CSS fallback) ── */
+  .particle-bg {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    overflow: hidden;
+  }
+  .particle-bg .dot {
+    position: absolute;
+    width: 2px; height: 2px;
+    background: var(--cyan);
+    border-radius: 50%;
+    animation: driftUp linear infinite;
+    opacity: 0;
+  }
+  @keyframes driftUp {
+    0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+    10%  { opacity: 0.8; }
+    90%  { opacity: 0.2; }
+    100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    .section { padding: 4rem 1rem; }
+    .card-grid { grid-template-columns: 1fr; }
+    .contact-bar { flex-direction: column; align-items: center; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="ring"></div>
+  <p>Initializing Wormhole</p>
+</div>
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- ─── HERO ──────────────────────────────────────── -->
+<section class="hero">
+  <h1>CHRIS YU</h1>
+  <div class="subtitle">Research Engineer</div>
+  <p class="tagline">
+    AI Infrastructure · IoT & RFID Systems · Cloud Deployment · 10+ Years Engineering
+  </p>
+  <div class="scroll-hint">
+    <span>SCROLL</span>
+    <div class="chevron"></div>
+  </div>
+</section>
+
+<!-- ─── SUMMARY ───────────────────────────────────── -->
+<section class="section" id="summary">
+  <h2 class="section-title">Profile</h2>
+  <div class="card" style="max-width: 100%;">
+    <p style="font-size: 0.85rem; line-height: 1.9; color: #4a5268;">
+      Results-driven <strong style="color:var(--cyan)">Research Engineer</strong> with a Master of Computer Science from the
+      <strong style="color:var(--dark)">University of Illinois Urbana-Champaign</strong> (GPA 3.87/4.0).
+      Over 10 years building enterprise-grade RFID asset management systems, Bluetooth indoor positioning solutions,
+      and smart-city IoT applications. Expanded into AI infrastructure — deploying multiple LLMs
+      using vLLM on on-premise 4× RTX 4090 GPU servers — and cloud application deployment on AWS and Hertz Cloud.
+    </p>
+  </div>
+</section>
+
+<!-- ─── EXPERIENCE ────────────────────────────────── -->
+<section class="section" id="experience">
+  <h2 class="section-title">Experience</h2>
+  <div class="card-grid">
+
+    <div class="card">
+      <h3>Research Engineer</h3>
+      <div class="org">SP Infinite Technology Limited · Hong Kong</div>
+      <div class="date">Jun 2022 – Present</div>
+      <ul>
+        <li>Deployed & optimised <strong>GPT OSS 120B, DeepSeek 70B, Gemma 4 32B, Nemotron 3</strong> via vLLM on 4× RTX 4090 GPUs with Docker</li>
+        <li>Cloud deployment on <strong>AWS & Hertz Cloud</strong> — container orchestration, Caddy domain binding</li>
+        <li>Led BLE 4.1 indoor-positioning pilots; built real-time Android dashboard for live localisation</li>
+        <li>Published Smart City IoT research; presented at LogTech Expo 2025</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Mobile App Developer</h3>
+      <div class="org">SP Infinite Technology Limited · Hong Kong</div>
+      <div class="date">Sep 2020 – Jun 2022</div>
+      <ul>
+        <li>Sole Android dev for RFID inventory systems — <strong>200,000+ tagged items</strong> managed</li>
+        <li>Real-time engine: <strong>10,000+ items/session</strong>, O(1) complexity, sub-second latency</li>
+        <li>Wired data transfer, multi-reader support, custom reporting modules</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Android Programmer</h3>
+      <div class="org">Powertech Solution Limited · Hong Kong</div>
+      <div class="date">Mar 2019 – Jul 2020</div>
+      <ul>
+        <li>Migrated legacy Windows Mobile → Android; <strong>40% device downtime reduction</strong></li>
+        <li>Zebra SDK + custom GS1/HIBC decoding; <strong>zero-defect</strong> government releases</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Mobile App Developer</h3>
+      <div class="org">Mtel (now EY Mtel) · Hong Kong</div>
+      <div class="date">Jan 2016 – Apr 2017</div>
+      <ul>
+        <li>Apps across <strong>8 APAC markets</strong> for Watsons portfolio in 12 months</li>
+        <li>Modular networking layer: <strong>30% less integration effort</strong>, 5-language localisation</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Mobile App Developer</h3>
+      <div class="org">Green Tomato Limited · Hong Kong</div>
+      <div class="date">Sep 2014 – Sep 2015</div>
+      <ul>
+        <li>Solo tech lead — <strong>10k+ DAU</strong> entertainment app · Google Play Top 100</li>
+        <li>Crash rate 2.8%→0.4%, memory −25%, launch +35%, retention 38%→52%</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+<!-- ─── SKILLS ────────────────────────────────────── -->
+<section class="section" id="skills">
+  <h2 class="section-title">Skills</h2>
+
+  <div class="skill-category">
+    <h3>Mobile Development</h3>
+    <div class="tag-cloud">
+      <span class="tag">Android (Java/Kotlin)</span><span class="tag">Jetpack</span>
+      <span class="tag">Material Design</span><span class="tag">Bluetooth LE</span>
+      <span class="tag">NFC</span><span class="tag">Espresso/JUnit</span>
+    </div>
+  </div>
+
+  <div class="skill-category">
+    <h3>IoT & Embedded</h3>
+    <div class="tag-cloud">
+      <span class="tag">BLE Beacons</span><span class="tag">Indoor Positioning</span>
+      <span class="tag">Sensor Ingestion</span><span class="tag">Edge Prototyping</span>
+    </div>
+  </div>
+
+  <div class="skill-category">
+    <h3>AI Infrastructure</h3>
+    <div class="tag-cloud">
+      <span class="tag">vLLM</span><span class="tag">LLM Deployment</span>
+      <span class="tag">GPT OSS 120B</span><span class="tag">DeepSeek 70B</span>
+      <span class="tag">Gemma 4 32B</span><span class="tag">Nemotron 3</span>
+      <span class="tag">4× RTX 4090</span><span class="tag">Docker</span>
+    </div>
+  </div>
+
+  <div class="skill-category">
+    <h3>Cloud & Data</h3>
+    <div class="tag-cloud">
+      <span class="tag">AWS</span><span class="tag">Hertz Cloud</span>
+      <span class="tag">Caddy</span><span class="tag">Python</span><span class="tag">R</span>
+      <span class="tag">MongoDB</span><span class="tag">Neo4j</span><span class="tag">Tableau</span>
+      <span class="tag">Agile/Scrum</span>
+    </div>
+  </div>
+</section>
+
+<!-- ─── EDUCATION ─────────────────────────────────── -->
+<section class="section" id="education">
+  <h2 class="section-title">Education</h2>
+
+  <div class="edu-block">
+    <h3>Master of Computer Science</h3>
+    <div class="school">University of Illinois Urbana-Champaign</div>
+    <div class="date">May 2023 – May 2025 · GPA 3.87 / 4.0</div>
+    <p>
+      Software Engineering (Android + Espresso + Agile), Database Systems (MongoDB + Neo4j + SQL),
+      Practical Statistical Learning (sentiment classification, AUC 0.986, LIME feature importance).
+    </p>
+  </div>
+
+  <div class="edu-block">
+    <h3>Bachelor of Science (Hons) Computer Science</h3>
+    <div class="school">Hong Kong Baptist University</div>
+    <div class="date">Sep 2011 – May 2014 · GPA 3.2 / 4.0</div>
+    <p>
+      ISBN Book Reselling Platform (collaborative filtering Slope One, Google Maps clustering).
+      Overseas internship — Perugia, Italy — QR-scanning Android app.
+    </p>
+  </div>
+</section>
+
+<!-- ─── CERTIFICATIONS ────────────────────────────── -->
+<section class="section" id="certs">
+  <h2 class="section-title">Certifications</h2>
+  <div class="cert-grid">
+    <div class="cert-item">AWS Certified AI Practitioner</div>
+    <div class="cert-item">AWS Certified Cloud Practitioner</div>
+    <div class="cert-item">AWS Solutions Architect – Associate</div>
+    <div class="cert-item">Coursera – City Data Using R & Tableau</div>
+    <div class="cert-item">Coursera – Applied ML in Python</div>
+    <div class="cert-item">Coursera – Data Viz the Google Way</div>
+  </div>
+</section>
+
+<!-- ─── CONTACT ───────────────────────────────────── -->
+<section class="section" id="contact" style="text-align: center;">
+  <h2 class="section-title" style="justify-content: center;">Contact</h2>
+  <p style="color: var(--muted); margin-bottom: 2rem;">Languages: English (Fluent) · Cantonese (Native) · Mandarin (Basic) · Japanese (Basic)</p>
+  <div class="contact-bar">
+    <a href="mailto:chrisyu2021@gmail.com" class="contact-item">📧 chrisyu2021@gmail.com</a>
+    <a href="tel:+85251858164" class="contact-item">📞 +852 5185 8164</a>
+    <a href="https://github.com/chrisyu-uiuc" target="_blank" class="contact-item">🐙 github.com/chrisyu-uiuc</a>
+  </div>
+</section>
+
+<div class="footer">
+  © 2026 Chris Yu · Built with Three.js · Wormhole Render Engine
+</div>
+
+<!-- ─── THREE.JS ──────────────────────────────────── -->
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ── LOADER ──
+window.addEventListener('load', () => {
+  setTimeout(() => document.getElementById('loader').classList.add('hidden'), 800);
+});
+
+// ── SCENE SETUP ──
+const canvas = document.getElementById('bg-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0xf5f7fa, 0);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 200);
+camera.position.set(0, 0, 20);
+
+// ── MOUSE TRACKING ──
+const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+window.addEventListener('mousemove', e => {
+  mouse.tx = (e.clientX / window.innerWidth) * 2 - 1;
+  mouse.ty = -(e.clientY / window.innerHeight) * 2 + 1;
+});
+
+// ── SCROLL TRACKING ──
+let scrollY = 0;
+window.addEventListener('scroll', () => {
+  scrollY = window.scrollY;
+}, { passive: true });
+
+// ── WORMHOLE TUNNEL ──
+const TUNNEL_LENGTH = 80;
+const TUNNEL_RADIUS = 6;
+const RING_COUNT = 200;
+const PARTICLES_PER_RING = 40;
+
+const tunnelGeom = new THREE.BufferGeometry();
+const tunnelVerts = [];
+const tunnelColors = [];
+const tunnelSizes = [];
+
+for (let ring = 0; ring < RING_COUNT; ring++) {
+  const z = -TUNNEL_LENGTH + (ring / RING_COUNT) * TUNNEL_LENGTH * 2;
+  const progress = ring / RING_COUNT;
+  const radius = TUNNEL_RADIUS * (0.3 + 0.7 * Math.sin(progress * Math.PI));
+
+  for (let i = 0; i < PARTICLES_PER_RING; i++) {
+    const angle = (i / PARTICLES_PER_RING) * Math.PI * 2 + progress * Math.PI * 3;
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+    tunnelVerts.push(x, y, z);
+    // Soft teal → blue gradient for white bg
+    const r = 0.1 + progress * 0.15;
+    const g = 0.45 + progress * 0.3;
+    const b = 0.6 + progress * 0.3;
+    tunnelColors.push(r, g, b);
+    tunnelSizes.push(0.06 + progress * 0.2);
+  }
+}
+
+tunnelGeom.setAttribute('position', new THREE.Float32BufferAttribute(tunnelVerts, 3));
+tunnelGeom.setAttribute('color', new THREE.Float32BufferAttribute(tunnelColors, 3));
+tunnelGeom.setAttribute('size', new THREE.Float32BufferAttribute(tunnelSizes, 1));
+
+const tunnelMat = new THREE.PointsMaterial({
+  size: 0.18,
+  vertexColors: true,
+  blending: THREE.NormalBlending,
+  depthWrite: false,
+  transparent: true,
+  opacity: 0.55,
+});
+const tunnel = new THREE.Points(tunnelGeom, tunnelMat);
+scene.add(tunnel);
+
+// ── FLOATING GEO SHAPES ──
+const shapes = [];
+const shapeGeoms = [
+  new THREE.IcosahedronGeometry(0.5, 0),
+  new THREE.TorusKnotGeometry(0.3, 0.08, 64, 8),
+  new THREE.OctahedronGeometry(0.4, 0),
+  new THREE.TetrahedronGeometry(0.45, 0),
+];
+
+for (let i = 0; i < 12; i++) {
+  const geom = shapeGeoms[i % shapeGeoms.length];
+  const isWire = i > 7;
+  const mat = new THREE.MeshStandardMaterial({
+    color: i % 2 === 0 ? 0x0098b4 : 0x3366cc,
+    roughness: 0.3,
+    metalness: 0.5,
+    emissive: i % 2 === 0 ? 0x002022 : 0x000822,
+    emissiveIntensity: 0.15,
+    wireframe: isWire,
+    transparent: true,
+    opacity: isWire ? 0.25 : 0.7,
+  });
+  const mesh = new THREE.Mesh(geom, mat);
+  const angle = (i / 12) * Math.PI * 2;
+  const dist = 10 + Math.random() * 15;
+  mesh.position.set(Math.cos(angle) * dist, (Math.random() - 0.5) * 14, -5 - Math.random() * 25);
+  mesh.userData = {
+    basePos: mesh.position.clone(),
+    rotSpeed: { x: (Math.random() - 0.5) * 0.02, y: (Math.random() - 0.5) * 0.02, z: (Math.random() - 0.5) * 0.01 },
+    orbitSpeed: 0.0003 + Math.random() * 0.001,
+    orbitRadius: dist,
+    orbitAngle: angle,
+  };
+  scene.add(mesh);
+  shapes.push(mesh);
+}
+
+// ── LIGHTING ──
+const ambientLight = new THREE.AmbientLight(0xffffff, 2.5);
+scene.add(ambientLight);
+const pointLight1 = new THREE.PointLight(0x00b8d4, 25, 30);
+pointLight1.position.set(5, 5, 5);
+scene.add(pointLight1);
+const pointLight2 = new THREE.PointLight(0x4488cc, 18, 30);
+pointLight2.position.set(-5, -3, -5);
+scene.add(pointLight2);
+
+// ── STARFIELD (subtle for white bg) ──
+const starGeom = new THREE.BufferGeometry();
+const starVerts = [];
+for (let i = 0; i < 300; i++) {
+  starVerts.push((Math.random() - 0.5) * 80, (Math.random() - 0.5) * 50, -5 - Math.random() * 60);
+}
+starGeom.setAttribute('position', new THREE.Float32BufferAttribute(starVerts, 3));
+const starMat = new THREE.PointsMaterial({ size: 0.06, color: 0xaabbcc, blending: THREE.NormalBlending, depthWrite: false, transparent: true, opacity: 0.3 });
+const stars = new THREE.Points(starGeom, starMat);
+scene.add(stars);
+
+// ── RENDER LOOP ──
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const t = clock.getElapsedTime();
+  const scrollFactor = scrollY * 0.0008;
+
+  // Smooth mouse
+  mouse.x += (mouse.tx - mouse.x) * 0.03;
+  mouse.y += (mouse.ty - mouse.y) * 0.03;
+
+  // Tunnel rotation & scroll drift
+  tunnel.rotation.z += 0.003;
+  tunnel.rotation.y = mouse.x * 0.3;
+  tunnel.rotation.x = mouse.y * 0.2;
+  tunnel.position.z = 4 + scrollFactor * 30;
+
+  // Camera
+  camera.position.x += (mouse.x * 3 - camera.position.x) * 0.02;
+  camera.position.y += (mouse.y * 2 - camera.position.y) * 0.02;
+  camera.position.z = 20 - scrollFactor * 8;
+  camera.lookAt(0, 0, -10 + scrollFactor * 5);
+
+  // Floating shapes
+  shapes.forEach(s => {
+    s.rotation.x += s.userData.rotSpeed.x;
+    s.rotation.y += s.userData.rotSpeed.y;
+    s.rotation.z += s.userData.rotSpeed.z;
+
+    s.userData.orbitAngle += s.userData.orbitSpeed;
+    const a = s.userData.orbitAngle;
+    const r = s.userData.orbitRadius;
+    s.position.x = Math.cos(a) * r;
+    s.position.y = s.userData.basePos.y + Math.sin(t * 0.5 + a) * 2;
+    s.position.z = s.userData.basePos.z + scrollFactor * 15;
+  });
+
+  // Stars gently rotate
+  stars.rotation.y += 0.0002;
+  stars.rotation.x += 0.0001;
+
+  renderer.render(scene, camera);
+}
+
+// ── RESIZE ──
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+animate();
+</script>
+</body>
+</html>
